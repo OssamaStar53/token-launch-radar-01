@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Token Launch Radar — Rasad Quant radar-4</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">RQ</div>
+      <div>
+        <h1>Token Launch Radar <span class="badge-model" id="model-badge">radar-4-eb</span></h1>
+        <p class="subtitle">Pre-token DeFi protocols ranked by Winsorised Empirical Bayes implied value with costed 6-step farm plans</p>
+      </div>
+    </div>
+    <div class="meta-pills">
+      <span class="pill" id="snapshot-pill">Snapshot: —</span>
+      <span class="pill pill-accent" id="backtest-pill">LOO Accuracy: —</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="radar" role="tab">Pre-Token Radar</button>
+      <button class="tab" data-tab="live" role="tab">Already Trading (Live Comps)</button>
+      <button class="tab" data-tab="model" role="tab">Model &amp; Backtest</button>
+      <button class="tab" data-tab="sandbox" role="tab">Model Sandbox</button>
+    </nav>
+
+    <!-- TAB 1: RADAR -->
+    <section class="panel active" id="tab-radar">
+      <div class="toolbar">
+        <div class="scope-group" id="scope-group">
+          <button class="scope-btn active" data-scope="all">All</button>
+          <button class="scope-btn" data-scope="watchlist">Watchlist</button>
+          <button class="scope-btn" data-scope="early_find">Early Finds</button>
+        </div>
+        <input id="search-input" type="search" placeholder="Search protocol, slug, chain..." autocomplete="off" />
+        <select id="category-filter"><option value="">All Categories</option></select>
+        <select id="chain-filter"><option value="">All Chains</option></select>
+        <select id="quality-filter">
+          <option value="">All Comp Quality</option>
+          <option value="High">High (5+ peers)</option>
+          <option value="Medium">Medium (2-4 peers)</option>
+          <option value="Fallback">Fallback (Global)</option>
+        </select>
+        <span class="result-count" id="result-count">0 protocols</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="radar-table">
+          <thead>
+            <tr>
+              <th data-sort="rank" class="num sortable">#</th>
+              <th data-sort="name" class="sortable">Protocol</th>
+              <th data-sort="category" class="sortable">Category</th>
+              <th data-sort="tvl_usd" class="num sortable">TVL</th>
+              <th data-sort="category_multiple" class="num sortable">Cat. Mult</th>
+              <th data-sort="growth_7d_pct" class="num sortable">7d TVL</th>
+              <th data-sort="implied_value_usd" class="num sortable active-desc">Implied Value</th>
+              <th data-sort="confidence_score" class="num sortable">Conf.</th>
+              <th>Best Farm Chain</th>
+              <th class="num">Est. Gas</th>
+            </tr>
+          </thead>
+          <tbody id="radar-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE COMPS -->
+    <section class="panel" id="tab-live">
+      <div class="section-note">
+        Protocols below already have a live traded token in the snapshot. They are never mixed into the pre-token ranking; they serve exclusively as the empirical peer set calibrating category multiples.
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="live-table">
+          <thead>
+            <tr>
+              <th>Protocol</th>
+              <th>Symbol</th>
+              <th>Category</th>
+              <th class="num">TVL</th>
+              <th class="num">Market Cap</th>
+              <th class="num">MCap / TVL</th>
+              <th class="num">7d TVL</th>
+              <th>Chains</th>
+            </tr>
+          </thead>
+          <tbody id="live-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL & BACKTEST -->
+    <section class="panel" id="tab-model">
+      <div class="two-col">
+        <div class="card">
+          <h2>Valuation Formula</h2>
+          <code class="formula-box" id="formula-box"></code>
+          <ul class="notes-list" id="methodology-notes"></ul>
+        </div>
+        <div class="card">
+          <h2>Leave-One-Out Cross-Validation</h2>
+          <p class="muted">Each live-token protocol is held out and priced strictly from the remaining peers in the same snapshot.</p>
+          <div class="mini-kpis" id="backtest-kpis"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 16px;">
+        <h2>Calibrated Category Multiples (Empirical Bayes Shrinkage)</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="num">Live Peers (n)</th>
+                <th class="num">Raw Median MCap/TVL</th>
+                <th class="num">Shrunk Multiple</th>
+                <th>Comp Quality</th>
+              </tr>
+            </thead>
+            <tbody id="category-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SANDBOX -->
+    <section class="panel" id="tab-sandbox">
+      <div class="card">
+        <h2>Interactive Model Sandbox</h2>
+        <p class="muted">Adjust factor weights below to stress-test rankings live in your browser. Base board.json remains untouched.</p>
+        <div class="slider-grid">
+          <label>
+            <span>Growth Weight: <strong id="val-growth">0.45</strong></span>
+            <input type="range" id="sl-growth" min="0" max="1" step="0.05" value="0.45" />
+          </label>
+          <label>
+            <span>Breadth Bonus / Chain: <strong id="val-breadth">2.5%</strong></span>
+            <input type="range" id="sl-breadth" min="0" max="0.08" step="0.005" value="0.025" />
+          </label>
+          <label>
+            <span>Maturity Sensitivity: <strong id="val-maturity">1.00</strong></span>
+            <input type="range" id="sl-maturity" min="0" max="1.5" step="0.1" value="1.0" />
+          </label>
+          <label>
+            <span>Size Scaling Strength: <strong id="val-size">1.00</strong></span>
+            <input type="range" id="sl-size" min="0" max="1.5" step="0.1" value="1.0" />
+          </label>
+        </div>
+        <div style="margin-top: 12px;">
+          <button class="btn-secondary" id="reset-sandbox">Reset to radar-4 Defaults</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top: 16px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num">Sandbox #</th>
+              <th class="num">Base #</th>
+              <th class="num">Delta</th>
+              <th>Protocol</th>
+              <th>Category</th>
+              <th class="num">TVL</th>
+              <th class="num">Base Implied</th>
+              <th class="num">Sandbox Implied</th>
+            </tr>
+          </thead>
+          <tbody id="sandbox-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- DETAIL DRAWER -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="detail-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-badges" id="drawer-badges"></div>
+        <h2 id="drawer-title">—</h2>
+      </div>
+      <button class="close-btn" id="drawer-close" aria-label="Close detail">&times;</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <footer class="footer">
+    <strong>Disclaimer:</strong> Implied values are deterministic model estimates computed solely from the sealed snapshot. They are not predictions that any protocol will launch a token, and nothing here is financial advice. Capital placed in DeFi protocols can be lost entirely.
+  </footer>
+
+  <script src="../data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
